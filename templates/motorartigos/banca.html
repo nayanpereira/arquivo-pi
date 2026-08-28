@@ -1,0 +1,298 @@
+{% extends 'motorartigos/base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Leaflet & Routing Engine -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+
+<style>
+  /* Container do Navegador Waze Indoor */
+  .waze-nav-wrapper {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle, #1e2640);
+    background-color: #0b0f19;
+  }
+
+  #waze-live-map {
+    height: 380px;
+    width: 100%;
+    z-index: 1;
+  }
+
+  /* HUD / Painel Flutuante Estilo Waze */
+  .waze-hud-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 1000;
+    background: rgba(17, 24, 39, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 12px;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .waze-hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 1000;
+  }
+
+  /* Efeito de Pulso no Ícone do Usuário */
+  .user-live-puck {
+    width: 18px;
+    height: 18px;
+    background-color: #3b82f6;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 15px #3b82f6;
+  }
+</style>
+
+<main class="container my-4" style="max-width: 900px;">
+    
+    <!-- Voltar -->
+    <div class="mb-3">
+        <a href="{% url 'index' %}" class="text-secondary text-decoration-none small">
+            ← Voltar para o Guia da Feira
+        </a>
+    </div>
+
+    <!-- Card da Loja -->
+    <article class="card card-merchant p-4 p-md-5 border-0">
+        
+        <!-- Fachada -->
+        <div class="card-img-wrapper rounded-3 mb-4" style="height: 260px;">
+            {% if artigo.foto %}
+                <img src="{{ artigo.foto.url }}" class="card-img-custom" alt="{{ artigo.titulo }}">
+            {% else %}
+                <div class="thumb-gradient w-100 h-100"></div>
+            {% endif %}
+            <span class="badge-category-tag">{{ artigo.get_nivel_display }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge-eixo">{{ artigo.id_fk_eixo.nome }}</span>
+            <span class="badge-status-open">● Box Aberto</span>
+        </div>
+
+        <h1 class="text-white fw-bold fs-2 mb-2">{{ artigo.titulo }}</h1>
+        <p class="text-secondary small mb-4">
+            📍 Feira do P Sul — Responsável: <strong>{{ artigo.id_fk_responsavel.nome }}</strong>
+        </p>
+
+        <!-- Botões de Contato Imediato -->
+        <div class="d-flex flex-wrap gap-2 mb-4 pb-4 border-bottom border-dark-light">
+            <a href="https://wa.me/5561999999999?text=Ol%C3%A1,%20estou%20aqui%20na%20feira%20e%20vi%20o%20box%20{{ artigo.titulo|urlencode }}" 
+               target="_blank" 
+               class="btn-whatsapp-action flex-grow-1 justify-content-center py-2">
+                <i class="fa-brands fa-whatsapp fs-5 me-2"></i>
+                <span>Chamar no WhatsApp</span>
+            </a>
+
+            <a href="https://instagram.com" 
+               target="_blank" 
+               class="btn btn-outline-light rounded-2 d-flex align-items-center justify-content-center px-4 py-2">
+                <i class="fa-brands fa-instagram fs-5 me-2 text-danger"></i>
+                <span>Instagram</span>
+            </a>
+        </div>
+
+        <!-- MÓDULO WAZE INDOOR: Navegador Pedestre da Feira -->
+        <div class="mb-5 pb-4 border-bottom border-dark-light">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="text-white fw-bold fs-5 m-0">🧭 Navegador Interno da Feira</h5>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.7rem;">Modo Pedestre</span>
+                </div>
+            </div>
+
+            <div class="waze-nav-wrapper shadow-lg">
+                
+                <!-- HUD Superior (Exibe status em tempo real) -->
+                <div class="waze-hud-top" id="hudStatus">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-person-walking text-primary-custom fs-5"></i>
+                        <div>
+                            <span class="text-white fw-bold d-block lh-1" id="hudDistanceText">Destino: {{ artigo.titulo }}</span>
+                            <span class="text-secondary" style="font-size: 0.72rem;">Toque em Iniciar para guiar seus passos</span>
+                        </div>
+                    </div>
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2 py-1" id="gpsIndicator">
+                        GPS Pronto
+                    </span>
+                </div>
+
+                <!-- Mapa Interativo -->
+                <div id="waze-live-map"></div>
+
+                <!-- HUD Inferior: Botão de Iniciar Rota -->
+                <div class="waze-hud-bottom d-flex gap-2">
+                    <button type="button" id="btnStartNavigation" class="btn btn-primary fw-bold w-100 py-3 rounded-3 shadow d-flex align-items-center justify-content-center gap-2">
+                        <i class="fa-solid fa-location-arrow"></i>
+                        <span>Iniciar Trajeto até a Porta do Box</span>
+                    </button>
+                    <button type="button" id="btnStopNavigation" class="btn btn-dark border-dark-light text-secondary d-none px-3 rounded-3" title="Encerrar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Produtos e Descrição da Loja -->
+        <div>
+            <h5 class="text-white fw-bold fs-5 mb-3">Sobre o Box & Produtos</h5>
+            <div class="article-reader">
+                {{ artigo.texto|safe }}
+            </div>
+        </div>
+
+    </article>
+</main>
+
+<!-- Scripts do Leaflet e Motor de Navegação Pedestre -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+
+<script>
+    // 1. Coordenadas Fixas do Box dentro da Feira (Exemplo: Feira do P Sul)
+    const latDestino = -15.82672;
+    const lngDestino = -48.11895;
+
+    // 2. Inicialização do Mapa
+    const map = L.map('waze-live-map', {
+        zoomControl: false,
+        attributionControl: false
+    }).setView([latDestino, lngDestino], 18); // Zoom fechado no quarteirão
+
+    // Camada Dark CartoDB
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20,
+        subdomains: 'abcd'
+    }).addTo(map);
+
+    // 3. Marcador da Loja
+    const storeIcon = L.divIcon({
+        className: 'custom-store-pin',
+        html: '<div style="background:#ef4444; color:white; padding:6px 10px; border-radius:20px; font-weight:bold; font-size:11px; border:2px solid white; box-shadow:0 0 10px rgba(0,0,0,0.5); white-space:nowrap;">🏪 {{ artigo.titulo }}</div>',
+        iconSize: [100, 30],
+        iconAnchor: [50, 15]
+    });
+    L.marker([latDestino, lngDestino], { icon: storeIcon }).addTo(map);
+
+    // 4. Variáveis de Navegação em Tempo Real
+    let userMarker = null;
+    let routingControl = null;
+    let watchId = null;
+
+    const btnStart = document.getElementById('btnStartNavigation');
+    const btnStop = document.getElementById('btnStopNavigation');
+    const hudDistanceText = document.getElementById('hudDistanceText');
+    const gpsIndicator = document.getElementById('gpsIndicator');
+
+    // 5. Iniciar Modo Waze Pedestre
+    btnStart.addEventListener('click', function() {
+        if (!navigator.geolocation) {
+            alert('Seu navegador não suporta geolocalização.');
+            return;
+        }
+
+        btnStart.classList.add('d-none');
+        btnStop.classList.remove('d-none');
+        gpsIndicator.textContent = "Navegando...";
+        gpsIndicator.className = "badge bg-primary text-white";
+
+        // Rastreamento contínuo dos passos do usuário
+        watchId = navigator.geolocation.watchPosition(
+            function(pos) {
+                const userLat = pos.coords.latitude;
+                const userLng = pos.coords.longitude;
+                const userLatLng = [userLat, userLng];
+
+                // Atualiza ou cria o marcador do usuário
+                if (!userMarker) {
+                    const userIcon = L.divIcon({
+                        className: 'user-puck-container',
+                        html: '<div class="user-live-puck"></div>',
+                        iconSize: [18, 18],
+                        iconAnchor: [9, 9]
+                    });
+                    userMarker = L.marker(userLatLng, { icon: userIcon }).addTo(map);
+                } else {
+                    userMarker.setLatLng(userLatLng);
+                }
+
+                // Desenha e recalcula a rota contínua
+                if (routingControl) {
+                    map.removeControl(routingControl);
+                }
+
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(userLat, userLng),
+                        L.latLng(latDestino, lngDestino)
+                    ],
+                    router: L.Routing.osrmv1({
+                        profile: 'foot' // Rota prioritária para pedestres e caminhada
+                    }),
+                    lineOptions: {
+                        styles: [{ color: '#3b82f6', opacity: 0.9, weight: 6 }]
+                    },
+                    createMarker: () => null, // Não duplica ícones
+                    show: false // Oculta painel de instruções de texto
+                }).on('routesfound', function(e) {
+                    const routes = e.routes;
+                    const summary = routes[0].summary;
+                    const distanciaMetros = Math.round(summary.totalDistance);
+                    const tempoMinutos = Math.ceil(summary.totalTime / 60);
+
+                    hudDistanceText.innerHTML = `🚶‍♂️ <strong>${distanciaMetros} metros</strong> (${tempoMinutos} min a pé)`;
+                }).addTo(map);
+
+                // Centraliza a visão na posição do usuário
+                map.setView(userLatLng, 19);
+            },
+            function(err) {
+                alert('Ative a precisão do GPS do seu celular para navegar na feira.');
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 1000
+            }
+        );
+    });
+
+    // 6. Encerrar Navegação
+    btnStop.addEventListener('click', function() {
+        if (watchId) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        if (routingControl) {
+            map.removeControl(routingControl);
+            routingControl = null;
+        }
+        if (userMarker) {
+            map.removeLayer(userMarker);
+            userMarker = null;
+        }
+
+        btnStop.classList.add('d-none');
+        btnStart.classList.remove('d-none');
+        hudDistanceText.textContent = "Destino: {{ artigo.titulo }}";
+        gpsIndicator.textContent = "Pausado";
+        gpsIndicator.className = "badge bg-secondary text-white";
+        map.setView([latDestino, lngDestino], 18);
+    });
+</script>
+{% endblock %}

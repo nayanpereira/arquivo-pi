@@ -1,0 +1,177 @@
+/* ==========================================================================
+   1. VARIÁVEIS DE COR E TEMA ESCURO
+   ========================================================================== */
+:root {
+  --bg-app: #080d1a;
+  --bg-card: #0e1726;
+  --bg-card-hover: #131f33;
+  --border-card: #1e293b;
+  --border-focus: #3b82f6;
+
+  --text-white: #ffffff;
+  --text-gray: #94a3b8;
+  --accent-blue: #38bdf8;
+  --accent-green: #10b981;
+  --accent-orange: #f59e0b;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-white);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   2. TÍTULOS E GRIDS
+   ========================================================================== */
+.section-title {
+  color: var(--text-white);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.grid-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+/* ==========================================================================
+   3. ESTRUTURA DO CARD
+   ========================================================================== */
+.box-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.box-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-focus);
+  background-color: var(--bg-card-hover);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* Banner de Imagem */
+.box-img-wrapper {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  background-color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.box-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.thumb-gradient {
+  background: linear-gradient(135deg, #1e293b, #334155);
+}
+
+/* Badges e Pílulas */
+.box-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+}
+
+.badge-featured {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: var(--accent-orange);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 9999px;
+}
+
+/* Conteúdo Textual */
+.box-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.box-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.box-category {
+  color: var(--accent-blue);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.box-status {
+  color: var(--accent-green);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.box-title {
+  color: var(--text-white);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.box-location {
+  color: var(--text-gray);
+  font-size: 0.8rem;
+  margin: 0 0 16px 0;
+}
+
+/* Botão WhatsApp */
+.box-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 8px;
+  margin-top: auto;
+  transition: all 0.2s ease;
+}
+
+.box-btn:hover {
+  background-color: var(--accent-green);
+  color: #ffffff;
+  border-color: var(--accent-green);
+}
